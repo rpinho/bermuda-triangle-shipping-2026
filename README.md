@@ -1,5 +1,7 @@
 # The Bermuda Triangle per unit of shipping: a pre-registered test that came out inconclusive (US Coast Guard records, 2002–2013)
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25134699.svg)](https://doi.org/10.5281/zenodo.25134699)
+
 The question: per ship that sails through it, is the Bermuda Triangle more dangerous than comparable ocean?
 
 We counted recorded freight and tank-ship casualties in US Coast Guard MISLE data, inside the Triangle and in 79 equal-area boxes around it.
