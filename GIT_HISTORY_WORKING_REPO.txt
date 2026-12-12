@@ -1,0 +1,11 @@
+c5fbffd69ec79d1c478e9b0c6b6c154c9ec10c8c 2026-12-12 14:30:42 -0500 Referee R3: complete redaction, response, wording
+b282b567af6a1a402e5fee787f5377ee5e18662b 2026-12-12 14:25:38 -0500 Update history file
+b50d7cfe50d155c9b4ca04211a1c725a666ca8a0 2026-12-12 14:25:38 -0500 Referee R2 fixes: PRIOR_ART wording, redactions, A3 v2 locating rows and aligned truncation, wording
+621a650b17b4cbbdfef87c7b1603713117cb3601 2026-12-12 14:16:16 -0500 Rewrite REPORT and README per referee R1; response, referee report, git history
+14626aadd85e9e383d96aac2f34600e82083476f 2026-12-12 14:13:58 -0500 Referee R1 fixes: robust NB, C2 exact test, padded X2, A3 checks, A1 erratum, figures, fetch robustness, prior art; stop tracking event-level CSVs
+2ff4862535fc797d19515d09650e454ea2bc17a6 2026-12-12 13:39:56 -0500 A2 exploratory results, figures, REPORT, README, reproduction scripts
+544dc6ea8ed2fabc5b780b002a7f781b5f071968 2026-12-12 13:25:04 -0500 Frozen main run (INCONCLUSIVE, method not validated); A2 post-outcome exploratory spec before running it
+e4038fec23347e119010e509b5ae9d5360c416ea 2026-12-12 13:23:57 -0500 Controls run (frozen + A1): C3 pass, C1 fail, C2 fail on E1 ships -> gate 'method not validated'
+22fc08ea35235c5f02d0931328bd3a13d828688d 2026-12-12 13:14:03 -0500 A1 addendum (pre-outcome): Halpern raw files are log(x+1); back-transform; sensitivities
+4536373ff6835e6ad490a9c66a9b379b1dfb66c2 2026-12-12 13:12:43 -0500 A1 (pre-outcome): World Bank density layers corrupt; switch to Halpern 2019 shipping 2003-13; primary = ship casualties
+6244afccf357868e859a3af1334bb39f0f0a73c1 2026-12-12 13:05:58 -0500 FREEZE: pre-registration before any casualty positions are read

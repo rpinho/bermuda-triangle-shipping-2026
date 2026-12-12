@@ -1,0 +1,10 @@
+Copyright (c) 2026 Ricardo Pinho
+
+The original code, text, figures and derived tables in this repository are licensed under the Creative Commons Attribution 4.0
+International License (CC BY 4.0): https://creativecommons.org/licenses/by/4.0/
+
+Third-party data are not covered by this licence and keep their own terms:
+- US Coast Guard MISLE casualty data: US government work (17 USC 105). Not redistributed here; fetched by src/fetch.sh.
+- Halpern et al. 2019 shipping layers (dataset creator Melanie Frazier), KNB doi:10.5063/F1NZ85ZN: CC0. Not redistributed; regional sums in data/exposure.csv.
+- World Bank/IMF Global Shipping Traffic Density: CC BY 4.0. Not redistributed; regional sums in data/exposure.csv.
+- Natural Earth: public domain.

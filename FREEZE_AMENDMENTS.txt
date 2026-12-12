@@ -1,0 +1,123 @@
+FREEZE AMENDMENTS — bermuda_1212
+
+A1 (2026-12-12, PRE-OUTCOME). Denominator replaced; primary numerator matched to it.
+Status when written: src/build.py had been run once. It wrote data/events_*.csv (event -> unit assignment) and
+data/exposure.csv. No casualty count per unit, per control region or per season had been printed or looked at.
+Only the exposure columns were printed, and they showed the problem below.
+
+Problem found (denominator QA, before any outcome):
+- The World Bank/IMF density layers are bimodal. Global and commercial: a mode of 0 to ~300 per 0.005 deg cell
+  (plausible hourly positions over 6 years) and a second mode of 1e4.5 to 1e8 per cell, with almost no cells
+  in between (log10 bins 2.5-4.5 hold ~1,000 cells of 18.6 million in the crop).
+- Second-mode cells sit as isolated pixels among 0/1 cells in open ocean (e.g. 17,909,033 at 28 N 70 W; 49 of
+  400 cells in a 0.1 deg box there), and nearly all coastal cells are second-mode. 1.8e7 hourly positions in one
+  500 m cell is ~330 ships present every hour for six years, which is not physical. Values in the second mode
+  repeat to 6-7 significant figures across distant cells (e.g. 34,911,8xx-34,912,2xx; 5,644,5xx), which counts
+  would not do.
+- The leisure (1e5-1e6 only) and oil & gas (1e4-1e5.5 only) layers have no low mode at all. Fishing has a
+  spike of 9,727 cells at ~1e5.5 that carries 99.94% of its sum. Only passenger is continuous (7% of its sum
+  from cells > 1e4).
+- The crop matches the original file read through /vsizip (identical 20 x 20 window), and the publisher's own
+  .aux.xml histogram shows the same second mode globally, so this is in the published data, not our extraction.
+- Summed over units, cells > 1e4 carry >= 99.9998% of every unit's global-layer exposure (results/wb_density_qa.json), so the frozen exposure would measure
+  the corruption, not traffic. No principled imputation exists where whole coastal blocks are second-mode.
+
+Change:
+- New denominator (PRIMARY): Halpern et al. 2019, "Recent pace of change in human impact on the world's ocean:
+  Shipping", KNB doi:10.5063/F1NZ85ZN, CC0. Annual raw shipping-intensity rasters 2003-2013, ~934 m equal-area
+  Mollweide cells. Each year = the Walbridge (2013) ship-track layer used by Halpern et al. 2015 (satellite AIS,
+  mostly 2011, plus VOS ship reports 1991-2011) x a 1x2 deg year/2011 ratio from Tournadre's altimeter ship
+  counts (method: OHI-Science/impact_acceleration stressors/shipping/prepare_shipping_data.Rmd). SHA-1 checked.
+- The KNB "raw" files hold log(x+1) of the adjusted intensity, not the intensity itself: the global maximum of
+  shipping_2005_raw.tif is 8.89, and the repository's rescaling step reports a 99.99% quantile of the LOGGED
+  values of 8.05; a 1 to 7.4 range across lanes and empty ocean in our region also fits a log scale. Cell
+  values are therefore back-transformed with expm1 before summing. Sensitivity S-untransformed sums the file
+  values as they are; sensitivity S-2011 uses the 2011 layer alone.
+- Exposure for a unit = mean over 2003-2013 of the sum of cell values whose cell centre lies in the unit's ocean
+  geometry (2002 shares the 2003 layer). For S-years (2009-13) the mean over 2009-2013 is used. The cells are
+  equal-area, so if a value is proportional to tracks crossing the cell, the sum is proportional to ship-track-km.
+  The track layer therefore measures vessel-km (equivalently, standardised transits) directly; the FREEZE speed
+  model is dropped, and so is per vessel-hour (no hours in this layer).
+- The year mismatch largely goes away: the base layer is mostly 2011 and the annual factors cover 2003-13,
+  inside the casualty window. The break-even factor f* is still reported.
+- Absolute risk per Triangle crossing is dropped: the layer's absolute units are not documented well enough to
+  turn it into a number of crossings. Only rate ratios are reported.
+
+Primary numerator matched to the denominator:
+- The track layer is built from large ships (satellite AIS class A and VOS merchant ships). Small craft are not
+  in it, and MISLE is full of small-craft casualties near the US coast, which would inflate coastal box rates.
+- E1 (PRIMARY) is now "ship casualties": E1 as frozen, restricted to activities whose locating vessel has
+  vessel_service in {Freight Ship, Tank Ship}. The frozen all-vessel E1 is kept as secondary E1-all.
+- E2 (losses) is kept as frozen (all vessels), reported as the "legend" secondary, with the caveat that its
+  numerator includes small craft that the denominator does not count.
+- Controls C1-C3 are evaluated on the primary endpoint (E1 ships) with the new exposure, and also reported on
+  E1-all. The gate uses the primary-endpoint results.
+- Class strata: commercial = E1 ships (same as primary); passenger (MISLE Passenger Ship) vs the WB passenger
+  layer (the one WB layer without a second mode; 2015-21, so the year mismatch applies), exploratory only;
+  fishing and recreational dropped (their WB layers are dominated by implausible values).
+- World Bank layers otherwise not used. Their QA is documented in results/wb_density_qa.json.
+Everything else in FREEZE.txt (units, verdict bars, models, gate, sensitivities) is unchanged.
+
+A2 (2026-12-12, POST-OUTCOME, exploratory; written and committed BEFORE these analyses were run).
+Seen before writing this: results/controls.json (C1 fail, C2 fail, C3 pass on E1 ships -> frozen gate "method
+not validated") and results/main.json (primary RR 0.48, conservative CI 0.02-12.5, INCONCLUSIVE; T at the 63rd
+percentile of box rates; M2 RR 2.89 [1.06, 7.87]); the per-unit table shows ship-casualty rates falling with
+distance from US land (36 of 79 boxes have zero events, all of them >= 240 km out).
+The frozen verdict and gate stand and are the headline. The analyses below are labelled exploratory.
+- Why: MISLE coverage of foreign-flag ships ends at US waters, so reporting falls with distance from US land.
+  The frozen M2 uses the distance of each unit's CENTROID, which is wrong for the Triangle: it spans 0 to
+  ~1,500 km from US land while its centroid is 859 km out.
+- X1 (distance-matched comparison): split T and every box (port discs removed) into distance-to-US-land bands
+  0-50, 50-150, 150-300, 300-500, 500-750, 750-1000, 1000-1600 km. Within each band compare T's ship-casualty
+  rate with the pooled boxes' rate (exact conditional Poisson), and combine across bands with the
+  Mantel-Haenszel rate ratio (Greenland-Robins CI). Also an NB2 GLM on unit x band pieces with band fixed
+  effects (allows box-to-box overdispersion). Same for E1-all and E2.
+- X2 (C1 on open coast): the frozen C1 regions included Chesapeake Bay (Hampton Roads lies outside the 25 km
+  Chesapeake disc) in N and the Albemarle/Pamlico Sounds in H, so C1 compared bays, not the Graveyard's open
+  shoals. X2 uses ocean 5-100 km from land, seaward (largest connected piece), with Chesapeake Bay and the
+  sounds cut out by explicit polygons, same latitude bands. It is reported beside the frozen C1; the frozen
+  gate is not re-scored.
+- C2 is not redefined: it failed for lack of events (11 ship casualties in the 9 months used), which no
+  re-definition fixes.
+
+A1 ERRATUM (2026-12-12, after referee round 1; the A1 text above is kept as written)
+- "18.6 million in the crop" is wrong: the crop has 90 million pixels, 23.36 million of them positive (global layer).
+  The ~1,000-cells-in-the-gap count (1,045 pixels in log10 bins 2.5-4.5) is right.
+- "17,909,033 at 28 N 70 W" is the maximum of a 0.1-degree neighbourhood (20 x 20 pixels) there, not the value at
+  that exact coordinate (2,476,406).
+- "nearly all coastal cells are second-mode" overstates it: it varies by place (in a 0.5-degree square at
+  35.5 N 75 W, 4,816 of 9,612 positive cells exceed 1e4).
+- Leisure values reach above 1e6 and oil & gas above 1e5.5 (not 1e5-1e6 and 1e4-1e5.5 only).
+- "Corruption" is a stronger word than the evidence supports. In the leisure and oil & gas layers, horizontally
+  adjacent high pixels increase by exactly one eastward 74% and 70% of the time (referee's check), which fits an
+  index or encoding error, and the global layer equals the sum of the five class layers. What we can say is that
+  the second mode is implausible as hourly position counts and cannot be used as an exposure; its cause is not
+  established.
+- The per-unit share in results/wb_density_qa.json is computed on units before port-disc removal.
+- The Halpern layers are smoothed: each year's factor is a 3-year mean of Tournadre's altimeter counts, relative
+  to a 2009-13 reference mean, then gap-filled. "A year/2011 ratio" above is a simplification. Our 2002-13 mean
+  counts the 2003 layer twice (2002 has no layer), as stated. The Walbridge track layer counts a vessel once per
+  cell it crosses, so repeat services are under-weighted: the exposure is a shipping-intensity INDEX, not
+  vessel-km.
+
+A3 (2026-12-12, POST-OUTCOME, requested by referee round 1; src/a3_checks.py, results/a3_checks.json)
+Nothing here changes the frozen verdict or gate.
+- NB fitting made robust (several optimisers and starting dispersions, highest finite log-likelihood kept). The
+  primary and the other frozen fits are unchanged; the exploratory passenger fit moves from a Poisson-boundary
+  solution (0.04) to 0.08 [0.005, 1.31] (alpha 7.4), and E2's M2 now converges (1.44). v1 outputs are kept as
+  results/*_v1.json.
+- C2 adds a conditional exact test (8 vs 3, RR 1.32 [0.32, 7.70], one-sided p = 0.48).
+- X2 raster windows padded (v1 clipped edge cells); RRs 0.441 and 0.931 (v1 0.442, 0.933).
+- New sensitivities: 2013 dropped (open cases); positions whose MISLE waterway name contradicts them removed.
+- A2 influence checks: heterogeneity across bands; without box B037 (New York Harbor); bands >= 150 km only.
+- Triangle descriptives (aggregates only).
+- The referee also noted the domain test in geometry.py uses straight lines between projected corners; a literal
+  geographic test adds one box (24.03 N, 97.32 W, zero events), which moves M1 to 0.477 and M1u to 0.515
+  (0.021-12.64) by the referee's computation. The frozen 79 boxes are kept.
+
+A3 v2 (2026-12-12, after referee round 2; v1 output kept as results/a3_checks_v1.json)
+- The position screen and flag counts now read the activity's locating row (whole row, selected as in build.py), not the first raw row.
+  The locating rows reproduce the event table exactly (0 missing, 0 service or position differences). Effects: 41 activities flagged (v1 46);
+  position check 19/539, M1 0.44 (0.08-2.49), M1u conservative 0.02-11.5, INCONCLUSIVE; box US-flag count 214 (v1 217).
+- Added: 2013 dropped with the exposure aligned (mean of 2003, 2003, 2004..2012): M1 0.54 (0.09-3.17), conservative 0.02-14.0, INCONCLUSIVE.
+- build.py still uses column-wise first() after sorting; the check above shows it gives the same activities, service and positions here.

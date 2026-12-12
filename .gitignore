@@ -1,0 +1,5 @@
+.venv/
+data_raw/
+*.tif
+__pycache__/
+data/events_*.csv

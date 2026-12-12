@@ -1,0 +1,117 @@
+FREEZE — Bermuda Triangle, per transit (lane bermuda_1212)
+Written 2026-12-12, before any casualty position, count or rate was looked at.
+
+What had been looked at before this file: the MISLE readme and record layout; table schema, row counts by year,
+lat/lon completeness, and category value counts for MisleVslEvents (no positions mapped, no spatial counts).
+Geometry in src/geometry.py uses only Natural Earth land and country polygons. The AIS rasters are being cropped
+but have not been summed over any unit.
+
+QUESTION
+Per vessel that sails through it, is the Bermuda Triangle more dangerous than comparable ocean in the same
+data coverage? Answer = one rate ratio (RR) with a 95% CI, and a frozen verdict word.
+
+1. DATA
+- Casualties (numerator): USCG MISLE "Marine Casualty and Pollution Data for Researchers", extract of 2015-07-06
+  (MISLE DATA.zip, 86,475,911 bytes, via the Internet Archive capture of 2025-05-20: the USCG page now returns 404).
+  Table MisleVslEvents (lat/lon per vessel event).
+- Exposure (denominator): World Bank / IMF Global Shipping Traffic Density, v5, CC BY 4.0. Counts of hourly AIS
+  positions, Jan 2015 - Feb 2021, 0.005 deg cells. Layers: global, commercial, fishing, passenger, leisure, oil & gas.
+- Land and territory: Natural Earth 10m land and admin-0 (public domain).
+- Not used (optional in the card, dropped for time): NOAA ENC wrecks, NTSB aviation. Stated as not done.
+
+2. YEARS AND THE YEAR MISMATCH (explicit)
+- Casualty years: 2002-01-01 to 2013-12-31 (12 years). 2014-15 are excluded because the readme lists 9,400 (2014)
+  and 3,588 (2015) vessel events still open and withheld from the extract; 2000-01 precede the MISLE redesign.
+- Exposure years: 2015-01 to 2021-02 (one composite raster per class). The two windows do not overlap.
+- Assumption A: the RELATIVE spatial distribution of traffic (Triangle vs comparison boxes) in 2002-13 equals that
+  of 2015-21. Absolute traffic levels cancel in a rate ratio; only the relative share matters.
+- Handling, all pre-registered:
+  (a) sensitivity S-years: 2009-2013 only (closest to the AIS window; decimal lat/lon format from 2009);
+  (b) break-even factor f*: the factor by which the Triangle's relative traffic share in 2002-13 would have to have
+      been LOWER than in 2015-21 for the primary CI lower bound to exceed 1 (f* = 1/LCL), and the factor that
+      would make the point estimate 1.5. Reported with what is known about route changes (e.g. Panama Canal
+      expansion 2016) and AIS reception (satellite AIS fills open ocean; terrestrial dominates coasts);
+  (c) model M2 adds a distance-to-US-land covariate, which absorbs reception and coverage gradients.
+
+3. UNITS (src/geometry.py; LAEA projection lat_0=30 lon_0=-75, so areas are exact)
+- Triangle T: geodesic triangle Miami (25.7617 N, 80.1918 W) - San Juan (18.4655 N, 66.1057 W) - Bermuda
+  (32.3078 N, 64.7505 W), minus land. Outline area 1,145,170 km2, perimeter 4,869 km.
+- Comparison boxes: 300 km x 300 km squares (90,000 km2 each, equal area) on the LAEA grid, kept when ALL hold:
+  fully outside T; >= 50% ocean; centroid inside the domain 10-47 N, 98-50 W; centroid within 1,000 km of US land
+  (USA, Puerto Rico, USVI) = the MISLE coverage zone (T's own centroid is 859 km from US land).
+  This gives 79 boxes (B000-B078), each minus land.
+- Port approaches: 25 km discs around these frozen points (lat, lon):
+  Boston 42.35,-70.95; Narragansett 41.45,-71.38; Portland ME 43.65,-70.23; New York (Ambrose) 40.458,-73.83;
+  Delaware Bay 38.80,-75.05; Chesapeake 36.97,-76.00; Cape Fear 33.85,-78.00; Charleston 32.75,-79.82;
+  Savannah 32.03,-80.85; Jacksonville 30.40,-81.38; Port Canaveral 28.41,-80.60; Port Everglades 26.09,-80.11;
+  Miami 25.76,-80.13; Key West 24.55,-81.80; Tampa Bay 27.60,-82.75; Mobile 30.22,-88.05;
+  Southwest Pass 28.93,-89.43; Sabine Pass 29.68,-93.83; Galveston 29.33,-94.70; Corpus Christi 27.83,-97.05;
+  San Juan 18.47,-66.11; Ponce 17.97,-66.62; St Thomas 18.33,-64.93; Nassau 25.08,-77.35; Freeport 26.52,-78.77;
+  Hamilton (Bermuda) 32.38,-64.68.
+  PRIMARY: port-approach discs are removed from T and from every box (symmetric). Sensitivity S-ports: not removed.
+
+4. EVENTS
+- Activity level (one count per activity_id). An activity counts if it has >= 1 vessel event with
+  vessel_activity_role_desc = "Involved in a Marine Casualty" and event_type != "Damage to the Environment".
+- Position and date: the earliest such qualifying event (timeline_dt; ties by file order) with a valid lat/lon.
+  Invalid: missing, lat = 0 or lon = 0. Longitude > 0 is discarded in the primary (sensitivity S-sign: flip to
+  negative when 55 <= lon <= 98).
+- Assignment by point-in-polygon on each unit's ocean geometry (points on land fall out).
+- E1 (primary endpoint): all qualifying casualties.
+- E2 (key secondary, "the legend" endpoint): E1 activities where any vessel has damage_status in
+  {Actual Total Loss, Total Constructive Loss: Salvaged, Total Constructive Loss: Unsalvaged} or any qualifying
+  event_type in {Sinking, Capsize, Abandonment}.
+- Class strata (secondary): commercial (vessel_class in General Dry Cargo Ship, Bulk Carrier, Tank Ship,
+  Ro-Ro Cargo Ship, Refrigerated Cargo Ship, Towing Vessel, Offshore, Research Ship) vs commercial AIS;
+  fishing (Fishing Vessel) vs fishing AIS; passenger (Passenger Ship) vs passenger AIS; recreational
+  (Recreational) vs leisure AIS. The class of an activity = class of the vessel on its locating event.
+
+5. EXPOSURE
+- Vessel-hours H_u = sum over the unit's 0.005 deg cells (cell centre in the unit's ocean geometry) of
+  (global - oil&gas) AIS positions (hourly positions ~ vessel-hours; platforms removed). Nodata = 0.
+- Vessel-km K_u = 1.852 x sum_c positions_c x v_c, with v (knots): commercial 12, passenger 15, fishing 5,
+  leisure 6, other 10, where other = max(0, global - commercial - fishing - passenger - leisure - oil&gas).
+- Per vessel-transit: for a convex outline the mean chord of a random crossing is pi*A/P (Cauchy-Crofton):
+  T = 739 km, box = 236 km. Comparing T with smaller boxes per raw transit would be confounded by size, so the
+  per-transit ratio is defined for a STANDARDISED transit of T's mean chord (739 km) in both places, which makes
+  the per-transit RR equal to the per-vessel-km RR. Reported also: absolute risk per Triangle crossing
+  = (casualties per vessel-km in T) x 739 km, and the same-length risk in the comparison pool.
+
+6. MODEL
+- Rows = unit x season (DJF, MAM, JJA, SON); count y over 2002-13; offset log(K_u x season_days/365.25 x 12).
+- M1 (PRIMARY): NB2 GLM (statsmodels NegativeBinomial, alpha by ML): log mu = offset + b0 + bT*[unit = T] + season.
+  RR = exp(bT), 95% Wald CI. Poisson fit reported alongside.
+- Concordance fit M1u: the same at unit level (season collapsed), NB2. The verdict uses the WIDER of the M1 and
+  M1u intervals (conservative).
+- M2 (robustness): M1 + log(distance from unit centroid to US land) + frac of unit within 200 nm of US land.
+- Empirical rank: percentile of T's raw rate among the 79 box rates (boxes with zero exposure dropped). Report only.
+- Units with zero exposure are dropped and listed.
+
+7. VERDICT BARS (E1, per vessel-km = per standardised transit, M1, conservative CI)
+- ELEVATED: CI lower bound > 1 AND RR >= 1.5.
+- MILDLY ELEVATED: CI lower bound > 1 AND RR < 1.5.
+- LOWER: CI upper bound < 1.
+- NO DETECTABLE EXCESS (consistent with ~1x): CI contains 1 AND upper bound < 2.
+- INCONCLUSIVE: CI contains 1 AND upper bound >= 2.
+The same bars are applied to E2 and reported as the "legend" verdict; E1 is the headline.
+
+8. POSITIVE CONTROLS (run and reported BEFORE the Triangle result is computed; same events E1, per vessel-hour)
+- C1 Hatteras: ocean within 100 km of US land, longitude -80 to -74, split by latitude:
+  H = 34.5-36.0 N (Diamond Shoals, Cape Hatteras, Ocracoke); neighbours N = 36.0-37.5 N and S = 33.0-34.5 N.
+  Port discs removed. PASS if RR(H vs N u S) > 1 with one-sided p < 0.05 (Poisson exact conditional test on the
+  two counts given exposures).
+- C2 Season: inside T, monthly counts 2002-13 (144 rows), NB2 with offset log(days in month); compare
+  Jun-Nov vs Dec-Feb (Mar-May dropped). PASS if RR > 1 with one-sided p < 0.05. Caveat stated in advance: the
+  AIS composite has no seasonality, so this is a count-rate contrast, not exposure-normalised.
+- C3 Port approaches: union of the port discs (ocean, inside the 1,000 km coverage zone) vs all remaining ocean in
+  T and the 79 boxes. PASS if RR > 1 with one-sided p < 0.05 (Poisson exact conditional).
+- Gate: if 2 or more controls fail, the Triangle result is reported as "method not validated" and is not a
+  headline. If exactly 1 fails, it is reported with that flag.
+
+9. SENSITIVITIES (all reported, none changes the frozen verdict)
+S-years (2009-13); S-ports (no port removal); S-sign (lon flip); per vessel-hour denominator; M2; E2; class strata;
+Poisson vs NB; break-even factor f*.
+
+10. WHAT WOULD COUNT AS AN ERROR
+Any change to sections 1-8 after outcomes are seen goes to FREEZE_AMENDMENTS.txt, labelled pre- or post-outcome,
+with the reason. The referee sees both files and the git history.

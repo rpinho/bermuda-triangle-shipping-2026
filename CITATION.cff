@@ -1,0 +1,11 @@
+cff-version: 1.2.0
+message: "If you use this, please cite it as below."
+title: "The Bermuda Triangle per unit of shipping: a pre-registered test of recorded ship casualties (US Coast Guard MISLE, 2002-2013)"
+authors:
+  - family-names: Pinho
+    given-names: Ricardo
+    orcid: "https://orcid.org/0009-0006-2744-2599"
+license: CC-BY-4.0
+date-released: 2026-12-12
+repository-code: "https://github.com/rpinho/bermuda-triangle-shipping-2026"
+keywords: [Bermuda Triangle, maritime safety, MISLE, shipping density, pre-registration, inconclusive result]
